@@ -107,6 +107,8 @@ def _clean_topics(value: Any) -> list[str]:
 
 
 def _apply_publish_options(note_info: dict[str, Any], options: dict[str, Any]) -> None:
+    if isinstance(options.get("ai_generated"), bool):
+        note_info["ai_generated"] = options["ai_generated"]
     topics = _clean_topics(options.get("topics"))
     if topics:
         note_info["topics"] = topics
@@ -488,6 +490,7 @@ def _execute_auto_task_background(db: Session, task: AutoTask) -> None:
     db.flush()
 
     # Try AI rewrite title + body (non-fatal)
+    ai_generated = False
     try:
         model_config, api_key = _get_text_model_for_user(db, task.user_id)
         if model_config:
@@ -501,6 +504,7 @@ def _execute_auto_task_background(db: Session, task: AutoTask) -> None:
                 instruction=instruction,
             )
             draft.body = rewritten_body
+            ai_generated = True
             try:
                 titles = client.generate_titles(
                     model_config=model_config,
@@ -556,6 +560,7 @@ def _execute_auto_task_background(db: Session, task: AutoTask) -> None:
         title=draft.title,
         body=draft.body,
         publish_mode="immediate",
+        publish_options='{"ai_generated":true}' if ai_generated else "{}",
         status="publishing",
     )
     db.add(job)
@@ -582,6 +587,7 @@ def _execute_auto_task_background(db: Session, task: AutoTask) -> None:
             "type": 1,
             "postTime": None,
         }
+        _apply_publish_options(note_info, _load_publish_options(job))
         result = creator_adapter.post_note(note_info)
         job.status = "published"
         job.external_note_id = ""

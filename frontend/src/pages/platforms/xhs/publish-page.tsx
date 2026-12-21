@@ -94,6 +94,7 @@ export function XhsPublishPage() {
   const [topicsText, setTopicsText] = useState("");
   const [location, setLocation] = useState("");
   const [privacyChoice, setPrivacyChoice] = useState<"public" | "private">("public");
+  const [aiDeclaration, setAiDeclaration] = useState<"unspecified" | "yes" | "no">("unspecified");
   const [isLoading, setIsLoading] = useState(true);
   const [isDetailLoading, setIsDetailLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -129,6 +130,8 @@ export function XhsPublishPage() {
     setScheduledAt(toLocalInputValue(job.scheduled_at));
     setTopicsText((job.publish_options?.topics ?? []).join("，"));
     setLocation(job.publish_options?.location ?? "");
+    const aiGenerated = job.publish_options?.ai_generated;
+    setAiDeclaration(aiGenerated === true ? "yes" : aiGenerated === false ? "no" : "unspecified");
     if (job.platform_account_id && job.platform_account_id > 0) {
       setSelectedAccountId(job.platform_account_id);
     } else {
@@ -207,6 +210,9 @@ export function XhsPublishPage() {
         topics: parseTopics(topicsText),
         location: location.trim() || null,
         is_private: privacyChoice === "private",
+        ...(!isPublishLocked && {
+          ai_generated: aiDeclaration === "unspecified" ? null : aiDeclaration === "yes",
+        }),
       });
       setJobs((current) => current.map((job) => (job.id === updated.id ? updated : job)));
       applyJob(updated);
@@ -231,6 +237,9 @@ export function XhsPublishPage() {
         topics: parseTopics(topicsText),
         location: location.trim() || null,
         is_private: privacyChoice === "private",
+        ...(!isPublishLocked && {
+          ai_generated: aiDeclaration === "unspecified" ? null : aiDeclaration === "yes",
+        }),
       });
       const updated = await publishJobToCreator(selectedJob.id);
       setJobs((current) => current.map((job) => (job.id === updated.id ? updated : job)));
@@ -484,6 +493,18 @@ export function XhsPublishPage() {
                           </Form.Item>
                           <Form.Item label="地点">
                             <Input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="可不填" />
+                          </Form.Item>
+                          <Form.Item label="内容类型声明">
+                            <Select
+                              value={aiDeclaration}
+                              onChange={setAiDeclaration}
+                              disabled={isPublishLocked}
+                              options={[
+                                { value: "unspecified", label: "未设置" },
+                                { value: "yes", label: "笔记含AI合成内容" },
+                                { value: "no", label: "笔记不含AI合成内容" },
+                              ]}
+                            />
                           </Form.Item>
                           <Row gutter={8}>
                             <Col span={12}>

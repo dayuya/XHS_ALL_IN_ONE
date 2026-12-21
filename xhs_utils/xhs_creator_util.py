@@ -116,7 +116,16 @@ def get_upload_media_headers(message, signature, token, *, user_agent, upload_ho
         "x-cos-security-token": token,
     }
 
-def get_post_note_image_data(title, desc, postTime, post_loc, privacy_type, fileInfos):
+def _declare_ai_generated(business_binds, ai_generated):
+    if ai_generated is not True:
+        return business_binds
+    # Creator 内容类型声明：「笔记含AI合成内容」对应 AiSynthesis=2。
+    binds = json.loads(business_binds)
+    binds["userDeclarationBind"] = {"origin": 2}
+    return json.dumps(binds, ensure_ascii=False, separators=(",", ":"))
+
+
+def get_post_note_image_data(title, desc, postTime, post_loc, privacy_type, fileInfos, *, ai_generated=None):
     if postTime is None:
         business_binds = "{\"version\":1,\"noteId\":0,\"bizType\":0,\"noteOrderBind\":{},\"notePostTiming\":{},\"noteCollectionBind\":{\"id\":\"\"},\"noteSketchCollectionBind\":{\"id\":\"\"},\"coProduceBind\":{\"enable\":true},\"noteCopyBind\":{\"copyable\":true},\"interactionPermissionBind\":{\"commentPermission\":0},\"optionRelationList\":[]}"
     else:
@@ -165,7 +174,7 @@ def get_post_note_image_data(title, desc, postTime, post_loc, privacy_type, file
             "note_id": "",
             "desc": desc,
             "source": "{\"type\":\"web\",\"ids\":\"\",\"extraInfo\":\"{\\\"subType\\\":\\\"official\\\",\\\"systemId\\\":\\\"web\\\"}\"}",
-            "business_binds": business_binds,
+            "business_binds": _declare_ai_generated(business_binds, ai_generated),
             "ats": [],
             "hash_tag": [],
             "post_loc": post_loc,
@@ -198,7 +207,7 @@ def get_loc_data(keyword):
     }
 
 
-def get_post_note_video_data(title, desc, postTime, post_loc, privacy_type, fileInfo, coverInfo, metadata=None):
+def get_post_note_video_data(title, desc, postTime, post_loc, privacy_type, fileInfo, coverInfo, metadata=None, *, ai_generated=None):
     if postTime is None:
         business_binds = "{\"version\":1,\"noteId\":0,\"bizType\":0,\"noteOrderBind\":{},\"notePostTiming\":{},\"noteCollectionBind\":{\"id\":\"\"},\"noteSketchCollectionBind\":{\"id\":\"\"},\"coProduceBind\":{\"enable\":true},\"noteCopyBind\":{\"copyable\":true},\"interactionPermissionBind\":{\"commentPermission\":0},\"optionRelationList\":[]}"
     else:
@@ -234,7 +243,7 @@ def get_post_note_video_data(title, desc, postTime, post_loc, privacy_type, file
             "note_id": "",
             "desc": desc,
             "source": "{\"type\":\"web\",\"ids\":\"\",\"extraInfo\":\"{\\\"subType\\\":\\\"official\\\",\\\"systemId\\\":\\\"web\\\"}\"}",
-            "business_binds": business_binds,
+            "business_binds": _declare_ai_generated(business_binds, ai_generated),
             "ats": [],
             "hash_tag": [],
             "post_loc": post_loc,

@@ -387,6 +387,7 @@ def run_auto_task(
         title=draft.title,
         body=draft.body,
         publish_mode="immediate",
+        publish_options='{"ai_generated":true}',
         status="pending",
     )
     db.add(publish_job)

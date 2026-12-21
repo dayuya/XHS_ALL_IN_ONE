@@ -599,6 +599,7 @@ export type PublishOptions = {
   location?: string;
   privacy_type?: 0 | 1 | number;
   is_private?: boolean;
+  ai_generated?: boolean;
   draft_tags?: Array<{ id?: string; name?: string }>;
 };
 
@@ -610,6 +611,7 @@ export type SendDraftToPublishPayload = {
   location?: string | null;
   privacy_type?: 0 | 1 | null;
   is_private?: boolean | null;
+  ai_generated?: boolean | null;
 };
 
 export type PublishJobUpdatePayload = {
@@ -622,6 +624,7 @@ export type PublishJobUpdatePayload = {
   location?: string | null;
   privacy_type?: 0 | 1 | null;
   is_private?: boolean | null;
+  ai_generated?: boolean | null;
 };
 
 export type PublishAsset = {
