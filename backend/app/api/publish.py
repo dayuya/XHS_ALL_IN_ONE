@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StrictBool
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -32,6 +32,7 @@ class PublishJobUpdateRequest(BaseModel):
     location: Optional[str] = None
     privacy_type: Optional[int] = Field(default=None, ge=0, le=1)
     is_private: Optional[bool] = None
+    ai_generated: Optional[StrictBool] = Field(default=None, description="笔记含AI合成内容（自主声明）")
 
 
 class PublishAssetCreateRequest(BaseModel):
@@ -63,7 +64,7 @@ def _store_publish_options(job: PublishJob, options: dict[str, Any]) -> None:
 
 def _update_publish_options(job: PublishJob, payload: PublishJobUpdateRequest) -> None:
     fields = payload.model_fields_set
-    if not {"topics", "location", "privacy_type", "is_private"} & fields:
+    if not {"topics", "location", "privacy_type", "is_private", "ai_generated"} & fields:
         return
 
     options = _load_publish_options(job)
@@ -92,10 +93,17 @@ def _update_publish_options(job: PublishJob, payload: PublishJobUpdateRequest) -
         else:
             options["privacy_type"] = payload.privacy_type
             options["is_private"] = payload.privacy_type == 1
+    if "ai_generated" in fields:
+        if payload.ai_generated is None:
+            options.pop("ai_generated", None)
+        else:
+            options["ai_generated"] = payload.ai_generated
     _store_publish_options(job, options)
 
 
 def _apply_publish_options(note_info: dict[str, Any], options: dict[str, Any]) -> None:
+    if isinstance(options.get("ai_generated"), bool):
+        note_info["ai_generated"] = options["ai_generated"]
     topics = _clean_topics(options.get("topics") if isinstance(options.get("topics"), list) else None)
     if not topics:
         draft_tags = options.get("draft_tags")
@@ -287,6 +295,11 @@ def update_publish_job(
     db: Session = Depends(get_db),
 ):
     job = _get_owned_publish_job(db, current_user, job_id)
+    if "ai_generated" in payload.model_fields_set and job.status in {"publishing", "published", "scheduled"}:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="已提交的任务不能修改内容声明",
+        )
     if payload.platform_account_id is not None:
         account = db.get(PlatformAccount, payload.platform_account_id)
         if account is None or account.user_id != current_user.id or account.platform != job.platform:

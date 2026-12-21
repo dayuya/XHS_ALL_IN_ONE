@@ -525,6 +525,7 @@ class XHS_Creator_Apis:
                 fileInfo,
                 coverInfo,
                 metadata,
+                ai_generated=noteInfo.get("ai_generated"),
             )
         else:
             fileInfos = []
@@ -547,6 +548,7 @@ class XHS_Creator_Apis:
                 post_loc,
                 privacy_type,
                 fileInfos,
+                ai_generated=noteInfo.get("ai_generated"),
             )
 
         # 浏览器实抓（2026-07-25 reqid=5609）：未选地点时 common 里**不带**

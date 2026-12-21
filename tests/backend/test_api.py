@@ -3634,10 +3634,12 @@ def test_xhs_creator_direct_publish_accepts_optional_publish_parameters(tmp_path
                 "topics": ["早餐", "通勤"],
                 "location": "上海",
                 "is_private": False,
+                "ai_generated": True,
             },
         )
 
         assert image_response.status_code == 200
+        assert image_response.json()["task"]["payload"]["ai_generated"] is True
         assert FakeCreatorOptionalAdapter.calls == [
             {
                 "cookies": "web_session=creator-session; a1=creator-a1",
@@ -3648,6 +3650,7 @@ def test_xhs_creator_direct_publish_accepts_optional_publish_parameters(tmp_path
                     "image_file_infos": [{"fileIds": "file-optional", "width": 1080, "height": 1440}],
                     "type": 0,
                     "postTime": None,
+                    "ai_generated": True,
                     "topics": ["早餐", "通勤"],
                     "location": "上海",
                 },
@@ -5849,6 +5852,7 @@ def test_publish_job_publish_passes_optional_creator_parameters(tmp_path):
                 "topics": ["早餐"],
                 "location": "上海",
                 "is_private": False,
+                "ai_generated": True,
             },
         )
         job_id = job_response.json()["id"]
@@ -5857,6 +5861,7 @@ def test_publish_job_publish_passes_optional_creator_parameters(tmp_path):
             "location": "上海",
             "is_private": False,
             "privacy_type": 0,
+            "ai_generated": True,
         }
 
         asset_response = client.post(
@@ -5881,7 +5886,13 @@ def test_publish_job_publish_passes_optional_creator_parameters(tmp_path):
             "topics": ["早餐", "通勤"],
             "is_private": True,
             "privacy_type": 1,
+            "ai_generated": True,
         }
+
+        readback = client.get(
+            f"/api/publish/jobs/{job_id}", headers={"Authorization": f"Bearer {owner_token}"},
+        )
+        assert readback.json()["publish_options"]["ai_generated"] is True
 
         publish_response = client.post(
             f"/api/publish/jobs/{job_id}/publish",
@@ -5889,6 +5900,12 @@ def test_publish_job_publish_passes_optional_creator_parameters(tmp_path):
         )
 
         assert publish_response.status_code == 200
+        locked_update = client.patch(
+            f"/api/publish/jobs/{job_id}",
+            headers={"Authorization": f"Bearer {owner_token}"},
+            json={"ai_generated": False},
+        )
+        assert locked_update.status_code == 400
         assert FakeCreatorOptionalPublishAdapter.calls == [
             {
                 "cookies": "web_session=creator-session; a1=creator-a1",
@@ -5906,6 +5923,7 @@ def test_publish_job_publish_passes_optional_creator_parameters(tmp_path):
                     ],
                     "type": 1,
                     "postTime": None,
+                    "ai_generated": True,
                     "topics": ["早餐", "通勤"],
                 },
             }
@@ -6517,6 +6535,7 @@ def test_run_due_tasks_executes_current_user_due_scheduled_publish_jobs(tmp_path
             platform_account_id=owner_account_id,
             platform="xhs",
             title="Due title",
+            publish_options='{"ai_generated":true}',
             body="Due body",
             publish_mode="scheduled",
             status="pending",
@@ -6605,6 +6624,7 @@ def test_run_due_tasks_executes_current_user_due_scheduled_publish_jobs(tmp_path
         assert owner_call["cookies"] == "web_session=creator-session; a1=creator-a1"
         assert owner_call["note_info"]["title"] == "Due title"
         assert owner_call["note_info"]["postTime"] is None
+        assert owner_call["note_info"]["ai_generated"] is True
 
         db = next(app.dependency_overrides[get_db]())
         try:

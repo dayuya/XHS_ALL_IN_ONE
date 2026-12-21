@@ -136,6 +136,7 @@ class XhsCreatorApiAdapter:
             post_loc,
             note_info.get("type", 1),
             note_info["image_file_infos"],
+            ai_generated=note_info.get("ai_generated"),
         )
         # 浏览器实抓：未选地点时省略 post_loc 键，空对象会被服务端以参数错误打回
         if not post_loc:

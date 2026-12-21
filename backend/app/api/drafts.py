@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StrictBool
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
@@ -42,6 +42,7 @@ class DraftSendToPublishRequest(BaseModel):
     location: Optional[str] = None
     privacy_type: Optional[int] = Field(default=None, ge=0, le=1)
     is_private: Optional[bool] = None
+    ai_generated: Optional[StrictBool] = Field(default=None, description="笔记含AI合成内容（自主声明）")
 
 
 def _clean_topics(topics: Optional[list[str]]) -> list[str]:
@@ -52,6 +53,8 @@ def _clean_topics(topics: Optional[list[str]]) -> list[str]:
 
 def _build_publish_options(payload: DraftSendToPublishRequest) -> dict[str, Any]:
     options: dict[str, Any] = {}
+    if payload.ai_generated is not None:
+        options["ai_generated"] = payload.ai_generated
     topics = _clean_topics(payload.topics)
     if topics:
         options["topics"] = topics

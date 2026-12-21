@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import Any, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StrictBool
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -41,6 +41,7 @@ class CreatorImagePublishRequest(BaseModel):
     location: Optional[str] = None
     privacy_type: Optional[int] = Field(default=None, ge=0, le=1)
     is_private: Optional[bool] = None
+    ai_generated: Optional[StrictBool] = Field(default=None, description="笔记含AI合成内容（自主声明）")
 
 
 class CreatorVideoPublishRequest(BaseModel):
@@ -54,6 +55,7 @@ class CreatorVideoPublishRequest(BaseModel):
     location: Optional[str] = None
     privacy_type: Optional[int] = Field(default=None, ge=0, le=1)
     is_private: Optional[bool] = None
+    ai_generated: Optional[StrictBool] = Field(default=None, description="笔记含AI合成内容（自主声明）")
 
 
 def get_creator_api_adapter_factory():
@@ -168,6 +170,8 @@ def _clean_topics(topics: Optional[list[str]]) -> list[str]:
 
 
 def _apply_publish_options(note_info: dict[str, Any], payload: CreatorImagePublishRequest | CreatorVideoPublishRequest) -> None:
+    if payload.ai_generated is not None:
+        note_info["ai_generated"] = payload.ai_generated
     topics = _clean_topics(payload.topics)
     if topics:
         note_info["topics"] = topics
@@ -251,7 +255,12 @@ def publish_image(
         db,
         current_user,
         "creator_direct_publish",
-        {"account_id": account.id, "media_type": "image", "publish_mode": payload.publish_mode},
+        {
+            "account_id": account.id,
+            "media_type": "image",
+            "publish_mode": payload.publish_mode,
+            **({"ai_generated": payload.ai_generated} if payload.ai_generated is not None else {}),
+        },
     )
     try:
         publish_payload = adapter.post_note(note_info)
@@ -283,7 +292,12 @@ def publish_video(
         db,
         current_user,
         "creator_direct_publish",
-        {"account_id": account.id, "media_type": "video", "publish_mode": payload.publish_mode},
+        {
+            "account_id": account.id,
+            "media_type": "video",
+            "publish_mode": payload.publish_mode,
+            **({"ai_generated": payload.ai_generated} if payload.ai_generated is not None else {}),
+        },
     )
     try:
         publish_payload = adapter.post_note(note_info)
